@@ -245,7 +245,7 @@ npm run policy:check
 npm test
 ```
 
-jsdom 30 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0` to run the DOM tests.
+jsdom 31 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0` to run the DOM tests.
 That is a floor for working ON this kit, not for using it: `index.js` imports
 nothing, and `engines.node` stays `>=18` because it describes the shipped
 module.

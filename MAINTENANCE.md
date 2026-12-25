@@ -3,8 +3,8 @@
 This kit's own housekeeping is in good order and can be shown to be: the one
 `@jfs` pin moves on the monthly bump (weekly on Mondays until the owner's
 2026-11-01 decision; the last seven weekly scheduled bumps succeeded, to
-2026-09-28), `package.json` is at 0.13.4 (`release.yml` tags it once `Test`
-is green on `main`), and `npm test` is 214 green. None of that is delivery.
+2026-09-28), `package.json` is at 0.14.0 (`release.yml` tags it once `Test`
+is green on `main`), and `npm test` is 240 green. None of that is delivery.
 Forty-eight exports reach six other repositories as **committed bundler
 output**, and a fix here changes nothing in any app until that app re-pins
 this kit and re-runs its own vendoring — so the first thing to check is the
@@ -145,7 +145,7 @@ npm test
 | `node --check index.js` | parses the one shipped file. Parsing is not analysis. |
 | `npm run lint` | `eslint .` — `index.js` gets browser **and** Node globals (it runs in both), `bin/**` and `test/**` get Node plus browser for the DOM fixtures |
 | `npm run policy:check` | `jfs-sanitizer-policy-sync --check index.js`. Prints `2 regions`. **If it ever prints a different count, someone re-introduced a policy mirror.** |
-| `npm test` | `node --test` — Node's own discovery over the 17 files in `test/`, 214 cases |
+| `npm test` | `node --test` — Node's own discovery over the 19 files in `test/`, 240 cases |
 
 All four are offline, and `kit-pin-bump.yml` passes the same four as its
 `check-command`. It used to omit `npm run lint`, on the theory that a
@@ -280,7 +280,7 @@ paths.
 | The generator this kit's shim hands consumers still behaves | `dependencies.@jfs/vendor-cli` ↔ what six repos vendor | `test/vendor.test.js`, which drives the pinned CLI's generator — so a vendor-cli bump that would change what consumers vendor fails **here**, rather than in six consumers' vendoring |
 | A shipped change carries a version bump | `index.js`, `bin/` ↔ `package.json` version | family-ci's version-bump guard, on pull requests and (since vendor-cli 0.21.8) dispatched runs |
 | **Six consumers' `--pick` lists name exports that exist** | `index.js` ↔ six other repos' package.json | **prose only.** All 25 distinct picked names resolve (re-checked 2026-09-22 against each consumer's `origin/main`). A removed or renamed export refuses loudly at the *consumer's* drift gate — but only on their next re-vendor |
-| `engines.node: ">=18"` | `package.json` ↔ nothing | **prose only, and unexercised.** The kits pass no `node-version-file` and have no `.nvmrc`, so CI rides family-ci's default Node 22. Nothing here has run on 18 in a long time. The *dev* floor is higher and separate: jsdom 30 needs `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` to run the DOM tests |
+| `engines.node: ">=18"` | `package.json` ↔ nothing | **prose only, and unexercised.** The kits pass no `node-version-file` and have no `.nvmrc`, so CI rides family-ci's default Node 22. Nothing here has run on 18 in a long time. The *dev* floor is higher and separate: jsdom 31 needs `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` to run the DOM tests, the same as jsdom 30 (CI ran v22.24.0 on 2026-12-25) |
 | `release.yml` and `dependabot-merge.yml` follow the CI workflow by its exact `name:` | their `workflows: [Test]` ↔ `test.yml`'s `name: Test` | `test/repo.test.js`. A mismatch is silent in Actions: a `workflow_run` naming a workflow that does not exist never fires |
 | The monthly bump runs the whole gate | `kit-pin-bump.yml`'s `check-command` ↔ `test.yml`'s `run` | `test/repo.test.js` (the two lists must be identical; it failed on the old file, which lacked `npm run lint`) |
 | The shipped files reach only what a consumer installs | `bin/vendor.mjs`'s imports ↔ `dependencies` (never `devDependencies`); `index.js` ↔ no imports at all; `files` ships both | `test/repo.test.js` |
@@ -371,13 +371,14 @@ apps cite resolves to something:
 
 ## Deferred and stuck
 
-No major is held. The one this file used to hold, jsdom 29 → 30 (#51, a
-30.0.1 PR open since 2026-09-09), landed in the 2026-09-22 sweep as `^30.1.1`
-rather than by merging #51, whose base was stale and whose floor admitted
-30.0.0's known regressions. Dependabot closes #51 itself once `main` carries
-the version. The dev-side Node floor it raises (`^22.22.2`) is recorded under
-the invariants, and `engines.node` stays `>=18` on purpose: it is a promise
-to consumers about the shipped module, which imports nothing.
+No major is held. The last one, jsdom 30 → 31, landed on 2026-12-25 as
+`^31.3.0` rather than by merging #79 (31.0.1, open since 2026-12-01), which was
+red on the two tests that needed jsdom to lack constructable stylesheets. The
+one before, jsdom 29 → 30 (#51), landed the same way in the 2026-09-22 sweep.
+Dependabot closes such a PR itself once `main` carries the version. The
+dev-side Node floor (`^22.22.2`, unchanged by 31) is recorded under the
+invariants, and `engines.node` stays `>=18` on purpose: it is a promise to
+consumers about the shipped module, which imports nothing.
 
 | Dependency | Current → target | Verdict | Why | What would change the answer |
 | --- | --- | --- | --- | --- |
@@ -508,13 +509,14 @@ Ordered by how fast each resolves, not by likelihood.
    re-introduced a mirror of a policy constant. Find the second region before
    changing any value; do not hand-edit either.
 7. **Only then read `index.js`.** It is 121 KB of one file and the suite is
-   214 cases; a behavioral question is almost always faster to answer by adding
+   240 cases; a behavioral question is almost always faster to answer by adding
    a case than by reading.
 
 ## Run log
 
 | Date | Cadence | Found / done |
 | --- | --- | --- |
+| 2026-12-25 | jsdom 30 → 31, one PR, tests only, no version bump | **jsdom `^30.1.1` → `^31.3.0` (30.1.3 → 31.3.0, published 2026-12-13), superseding #79.** Its Node floor is the same as 30's. **The trap:** 31.0.0 added constructable stylesheets, so the CSS installers stopped taking their `<style>` fallback under test. Two tests said so by failing, which is why #79 was red on 2026-12-24. Two others went quiet and stayed green: the `styles:false` test counted only `<style>` tags, so ignoring the option passed, and `test/css-file.test.js` counted any adopted sheet, whatever was in it. Now `test/css-file.test.js` runs both installers on an engine with constructable stylesheets, on one shaped like Safari before 16.4, and on one shaped like jsdom 30, and says exactly what the page must hold. **Read against this suite, change by change:** 31.0.0's new CSS engine reaches the kit through `getComputedStyle`, selector matching (`querySelector`, `closest`), custom properties and `adoptedStyleSheets`; 31.1.0's `matchMedia` through `isStandaloneDisplay`, whose test already covers a window without it. 31.0.0 also moves the focus off an element that stops being focusable, a moment later. A dialog that is closed with nothing to give the focus back to kept it, hidden, on 30; on 31 it goes to the page. `test/modal.test.js` does that 21 times and `test/side-effects.test.js` once, and no result changed, because every check of `document.activeElement` runs before the move. One made after a wait would read differently on 31. The canvas, page script, `load` event, frame, `document.write`, XPath and DOCTYPE changes reach nothing: the suite runs or loads none of these. **Proof:** line and branch coverage of `index.js`, file by file on both versions, differs only in those installers and `matchMedia`. 21 edits that break an installer or `renderNewsRiver`'s `styles:false` are each caught. Of 529 one-statement edits to the DOM code, 86 survive on 31, and the same 86 survived the old suite on 30, so nothing it caught is missed now; among them, as before, are the calls that install the CSS from `renderNewsRiverSkeletons`, `renderButton` and `renderMenu`, which no test asks for. 240/240 on Node 22.24.0 and 24.24.0; `npm audit` 0; signatures verified. **Lockfile:** 5 dev packages moved, 7 arrived, 14 left; no production entry changed. **Left alone:** `index.js`'s comment above `NEWS_RIVER_CSS` still names jsdom as an engine that takes the `<style>` tag. A comment is not worth a version bump and six re-vendors, so correct it with the next `index.js` change. |
 | 2026-12-25 | Vendor-cli 0.24.1, one PR, no version bump | **Every `jsvolos63/vendor-cli` workflow pin moved to 0.24.1** (`@0c68157… # v0.24.1`), the day it was released: the owner waived the seven-day wait for this one. What arrives: a Dependabot merge that GitHub refuses only because another merge moved the base is tried again, and a grouped development update whose lockfile moves a production package is left open for a session, with the packages named. `release.yml` also refuses to tag a version of `undefined` or `null`. No site, so nothing deploys. |
 | 2026-11-14 | Family security hardening, wave 2, one PR, **minor bump 0.13.4 → 0.14.0** | **FAM-9 re-measured, then held under a hard kill; FAM-7's CSS file; FAM-11's lockfile.** (1) Nine hostile 4 MB shapes timed on 0.13.4: every one parses in under 40 ms, so NWK-1's fix holds. The in-process timing tests could only fail after a regression finished, which at 4 MB is about an hour, so `test/parse-hostile.test.js` now runs each shape in a child killed at 15 s. Against v0.13.3, the last quadratic release, 7 of the 9 are killed; the well-formed items and the near-miss tags never were quadratic. (2) `river.css` and `source-menu.css` ship beside `index.js`, held byte-identical to `NEWS_RIVER_CSS` / `SOURCE_MENU_CSS` by `npm run css:check` (`tools/css-sync.mjs`). The installers add nothing when the page links a copy marked `data-news-kit="river"` / `"source-menu"`. Consumers vendor the files with vendor-cli 0.24.0's `--format css` (its #87), so the `@jfs/vendor-cli` pin moves `dac4918` → `f71f171` (0.24.0). (3) `package-lock.json` is committed and both workflows install it with `npm ci --ignore-scripts`; the bump refreshes it with `npm install --ignore-scripts`; `test.yml` adds `audit` and `audit-signatures`; both workflows grant nothing at the top level. **Proof:** the CSS tests fail on 0.13.4 (3 of 3); 226/226; lint; `policy:check`; `npm audit` 0; signatures verified. The installer change touches every narrowed consumer copy that picks `ensureNewsRiverStyles` or `ensureSourceMenuStyles`, so those re-vendors carry a site version bump. |
 | 2026-11-13 | Family security hardening, wave 1 (FAM-2), one PR, no version bump | **Every `uses:` of jsvolos63/vendor-cli pinned to a release's commit (`@df716ce… # v0.23.0`), never `@main`.** vendor-cli 0.23.0 (its #86) made the pin meaningful: its reusable workflows check their own tooling out at the commit they were called at (`job.workflow_sha`, GitHub's record of the call) and the kit-pin bump calls `land-bot-pr` from that checkout, so a pinned `uses:` no longer runs main's code for its tooling or its write job. Dependabot's monthly `github-actions` entry rolls the pin (7-day cooldown); a canonical-text edit in vendor-cli now reaches this repo when the pin rolls, and that Dependabot PR is red until the CLAUDE.md / MAINTENANCE.md block is re-synced (vendor-cli's CLAUDE.md, "Family CI"). Workflow and docs only: no shipped file changed, so no version bump, and the deploy-ignore step skips it where the repo has one. |

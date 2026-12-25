@@ -199,10 +199,14 @@ test('renderButton: label, summed count, caret, is-filtered class', () => {
   assert.deepEqual(menu.buttonState(), { text: 'SUNTIMES', count: 1, active: true });
 });
 
-test('menu styles install exactly once (style-tag fallback path in jsdom)', () => {
-  ensureSourceMenuStyles(window.document);
-  ensureSourceMenuStyles(window.document);
-  const styles = [...window.document.querySelectorAll('style')]
+test('menu styles install exactly once (style-tag fallback path)', () => {
+  // jsdom has constructable stylesheets since 31: take them away, or this is
+  // the other path, which test/css-file.test.js covers.
+  const old = new JSDOM('<!doctype html><html><body></body></html>').window;
+  delete old.Document.prototype.adoptedStyleSheets;
+  ensureSourceMenuStyles(old.document);
+  ensureSourceMenuStyles(old.document);
+  const styles = [...old.document.querySelectorAll('style')]
     .filter((s) => s.textContent === SOURCE_MENU_CSS);
   assert.equal(styles.length, 1);
 });

@@ -243,16 +243,28 @@ test('empty state and style installation are idempotent', () => {
   renderNewsRiver(el, [], { now: NOW, emptyMessage: 'Nothing yet.' });
   renderNewsRiver(el, [], { now: NOW });
   assert.equal(el.querySelector('.nk-empty').textContent, 'No stories yet.');
-  // jsdom lacks constructable stylesheets, so the <style> fallback path runs —
-  // exactly once for the document, however many rivers render.
-  const styles = [...window.document.querySelectorAll('style')]
-    .filter((s) => s.textContent === NEWS_RIVER_CSS);
-  assert.equal(styles.length, 1);
+  // One stylesheet for the document, however many rivers render. jsdom has
+  // constructable stylesheets since 31, so it is adopted, not a <style> tag;
+  // test/css-file.test.js holds what is in it.
+  const installed = () => [window.document.adoptedStyleSheets.length, window.document.querySelectorAll('style').length];
+  assert.deepEqual(installed(), [1, 0]);
+  assert.equal(window.getComputedStyle(el).display, 'flex'); // and it applies
   ensureNewsRiverStyles(window.document);
-  assert.equal(
-    [...window.document.querySelectorAll('style')].filter((s) => s.textContent === NEWS_RIVER_CSS).length,
-    1,
-  );
+  assert.deepEqual(installed(), [1, 0]);
+});
+
+test('style installation is idempotent on the <style> fallback path too', () => {
+  const old = new JSDOM('<!doctype html><html><body><main id="m"></main></body></html>').window;
+  delete old.Document.prototype.adoptedStyleSheets; // Safari before 16.4, and jsdom before 31
+  const el = old.document.getElementById('m');
+  renderNewsRiver(el, [], { now: NOW, doc: old.document });
+  renderNewsRiver(el, [], { now: NOW, doc: old.document });
+  const styles = () => [...old.document.querySelectorAll('style')]
+    .filter((s) => s.textContent === NEWS_RIVER_CSS);
+  assert.equal(styles().length, 1);
+  assert.equal(old.getComputedStyle(el).display, 'flex');
+  ensureNewsRiverStyles(old.document);
+  assert.equal(styles().length, 1);
 });
 
 test('styles:false skips installation into a fresh document', async () => {
@@ -260,6 +272,7 @@ test('styles:false skips installation into a fresh document', async () => {
   const el = fresh.window.document.getElementById('m');
   renderNewsRiver(el, [{ title: 'T', ts: NOW }], { now: NOW, styles: false, doc: fresh.window.document });
   assert.equal(fresh.window.document.querySelectorAll('style').length, 0);
+  assert.equal(fresh.window.document.adoptedStyleSheets.length, 0);
   assert.equal(el.querySelectorAll('.nk-card').length, 1);
 });
 
