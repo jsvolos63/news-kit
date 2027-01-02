@@ -54,7 +54,7 @@
     "css:check": "node tools/css-sync.mjs --check"
   },
   "dependencies": {
-    "@jfs/vendor-cli": "github:jsvolos63/vendor-cli#f71f1713e7adafd83598d153e93d6e58cfa6375f"
+    "@jfs/vendor-cli": "github:jsvolos63/vendor-cli#af36875102d54183ba0ae5f1998cdc70ea934753"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
